@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OldCab Admin — Barangay Old Cabalan</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+<!-- =====================================================
+     ADMIN AUTH GATE
+===================================================== -->
+<div id="adminAuthGate" class="auth-gate">
+  <div class="auth-scene">
+    <div class="auth-glow"></div>
+    <div class="auth-box">
+      <div class="auth-logo">
+        <div class="logo-ring">
+          <i class="fas fa-shield-halved"></i>
+        </div>
+        <h1>Admin Console</h1>
+        <p>Barangay Old Cabalan · Restricted Access</p>
+      </div>
+
+      <div class="auth-alert" id="adminLoginError" role="alert">
+        <i class="fas fa-triangle-exclamation"></i>
+        <span id="adminLoginErrorMsg">Invalid credentials.</span>
+      </div>
+
+      <div class="auth-rate-warn" id="rateWarn" role="alert">
+        <i class="fas fa-clock"></i>
+        <span id="rateWarnMsg">Too many attempts. Try again in <strong id="rateCountdown">15:00</strong>.</span>
+      </div>
+
+      <div class="field-group">
+        <label>Email Address</label>
+        <div class="field-wrap">
+          <i class="fas fa-envelope"></i>
+          <input type="email" id="adminEmail" placeholder="admin@oldcabalan.gov.ph" autocomplete="username">
+        </div>
+      </div>
+      <div class="field-group">
+        <label>Password</label>
+        <div class="field-wrap">
+          <i class="fas fa-lock"></i>
+          <input type="password" id="adminPassword" placeholder="Enter admin password" autocomplete="current-password">
+          <button class="eye-btn" type="button" onclick="togglePw('adminPassword',this)"><i class="fas fa-eye"></i></button>
+        </div>
+      </div>
+
+      <!-- 2FA panel (shown after pass check) -->
+      <div class="totp-panel" id="totpPanel" style="display:none;">
+        <div class="totp-info">
+          <i class="fas fa-mobile-screen-button"></i>
+          <div>
+            <strong>Two-Factor Authentication</strong>
+            <p>Enter the 6-digit code from your authenticator app</p>
+          </div>
+        </div>
+        <div class="field-group">
+          <label>TOTP Code</label>
+          <div class="field-wrap">
+            <i class="fas fa-key"></i>
+            <input type="text" id="totpCode" placeholder="000000" maxlength="6" autocomplete="one-time-code" class="mono">
+          </div>
+        </div>
+        <p class="totp-hint">
+          <i class="fas fa-circle-info"></i>
+          Demo mode: any 6-digit code is accepted. In production, TOTP is verified server-side using a shared secret.
+        </p>
+      </div>
+
+      <button class="auth-btn" id="adminLoginBtn" onclick="doAdminLogin()">
+        <span class="btn-spinner" id="adminSpinner"></span>
+        <span id="adminBtnTxt"><i class="fas fa-arrow-right-to-bracket"></i> Authenticate</span>
+      </button>
+
+      <div class="auth-footer-links">
+        <a href="index.html"><i class="fas fa-arrow-left"></i> Return to Main Site</a>
+        <span class="divider-dot">·</span>
+        <a href="#" onclick="showSetupInstructions()">First-time setup</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Setup instructions modal -->
+<div class="overlay" id="setupOverlay">
+  <div class="setup-modal">
+    <div class="setup-modal-header">
+      <h2><i class="fas fa-terminal"></i> First Admin Setup</h2>
+      <button onclick="closeOverlay('setupOverlay')">✕</button>
+    </div>
+    <div class="setup-modal-body">
+      <p>To create the first admin account, run this one-time setup script in your browser console on the main site:</p>
+      <pre id="setupScript"></pre>
+      <p class="setup-note"><i class="fas fa-triangle-exclamation"></i> The generated password is displayed once. Store it securely. This script self-destructs after first use.</p>
+      <button class="copy-code-btn" onclick="copySetupScript()"><i class="fas fa-copy"></i> Copy Script</button>
+      <button class="run-demo-btn" onclick="runDemoSetup()"><i class="fas fa-play"></i> Run Demo Setup (creates test admin)</button>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================
+     ADMIN SHELL
+===================================================== -->
+<div id="adminShell" style="display:none;">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="fas fa-shield-halved"></i></div>
+      <div class="brand-info">
+        <span class="brand-name">Admin Console</span>
+        <span class="brand-sub">OldCab Brgy</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">MAIN</div>
+      <a href="#" class="nav-item active" data-section="dashboard" onclick="switchSection('dashboard',this)">
+        <i class="fas fa-gauge-high"></i><span>Dashboard</span>
+      </a>
+      <a href="#" class="nav-item" data-section="users" onclick="switchSection('users',this)">
+        <i class="fas fa-users"></i><span>User Management</span>
+        <span class="nav-badge" id="navBadgeUsers">0</span>
+      </a>
+      <a href="#" class="nav-item" data-section="requests" onclick="switchSection('requests',this)">
+        <i class="fas fa-file-lines"></i><span>Document Requests</span>
+        <span class="nav-badge pending" id="navBadgePending">0</span>
+      </a>
+      <a href="#" class="nav-item" data-section="announcements" onclick="switchSection('announcements',this)">
+        <i class="fas fa-bullhorn"></i><span>Announcements</span>
+      </a>
+
+      <div class="nav-section-label">SYSTEM</div>
+      <a href="#" class="nav-item" data-section="audit" onclick="switchSection('audit',this)">
+        <i class="fas fa-scroll"></i><span>Audit Log</span>
+      </a>
+      <a href="#" class="nav-item" data-section="settings" onclick="switchSection('settings',this)">
+        <i class="fas fa-sliders"></i><span>Settings</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="admin-pill">
+        <div class="admin-avatar" id="sidebarAvatar">AD</div>
+        <div class="admin-info">
+          <div class="admin-name" id="sidebarAdminName">Admin</div>
+          <div class="admin-role">Super Admin</div>
+        </div>
+      </div>
+      <button class="logout-btn" onclick="doAdminLogout()" title="Sign out">
+        <i class="fas fa-right-from-bracket"></i>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="main-wrapper">
+
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="sidebar-toggle" onclick="toggleSidebar()" aria-label="Toggle sidebar">
+          <i class="fas fa-bars"></i>
+        </button>
+        <div class="topbar-breadcrumb">
+          <span id="breadcrumbSection">Dashboard</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <!-- Session timer -->
+        <div class="session-timer" id="sessionTimer" title="Session timeout">
+          <i class="fas fa-clock"></i>
+          <span id="sessionCountdown">15:00</span>
+        </div>
+        <!-- Maintenance toggle -->
+        <div class="maint-toggle" id="maintIndicator" title="Maintenance mode">
+          <i class="fas fa-wrench"></i>
+          <span id="maintLabel">Live</span>
+        </div>
+        <div class="topbar-date" id="topbarDate"></div>
+      </div>
+    </header>
+
+    <!-- ============ SECTIONS ============ -->
+    <div class="content-area">
+
+      <!-- DASHBOARD -->
+      <section class="section active" id="sec-dashboard">
+        <div class="section-header">
+          <h2>Dashboard Overview</h2>
+          <div class="header-actions">
+            <button class="btn-outline" onclick="exportAllData()"><i class="fas fa-download"></i> Export Data</button>
+            <button class="btn-primary" onclick="refreshDashboard()"><i class="fas fa-rotate-right"></i> Refresh</button>
+          </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="kpi-grid" id="kpiGrid">
+          <!-- injected by JS -->
+        </div>
+
+        <!-- Charts Row -->
+        <div class="charts-row">
+          <div class="chart-card wide">
+            <div class="chart-card-header">
+              <h3>User Registrations</h3>
+              <div class="chart-controls">
+                <button class="chart-tab active" onclick="setChartRange('week',this)">7D</button>
+                <button class="chart-tab" onclick="setChartRange('month',this)">30D</button>
+                <button class="chart-tab" onclick="setChartRange('year',this)">12M</button>
+              </div>
+            </div>
+            <canvas id="registrationsChart" height="80"></canvas>
+          </div>
+          <div class="chart-card">
+            <div class="chart-card-header"><h3>Requests by Status</h3></div>
+            <canvas id="statusChart" height="180"></canvas>
+          </div>
+        </div>
+
+        <!-- Bottom row -->
+        <div class="dash-bottom-row">
+          <!-- Recent signups -->
+          <div class="mini-card">
+            <div class="mini-card-header"><h3>Recent Signups</h3><a href="#" onclick="switchSection('users',document.querySelector('[data-section=users]'))">View all →</a></div>
+            <div id="recentSignupsTable"></div>
+          </div>
+          <!-- Pending requests -->
+          <div class="mini-card">
+            <div class="mini-card-header"><h3>Pending Requests</h3><a href="#" onclick="switchSection('requests',document.querySelector('[data-section=requests]'))">View all →</a></div>
+            <div id="pendingRequestsTable"></div>
+          </div>
+          <!-- System status -->
+          <div class="mini-card">
+            <div class="mini-card-header"><h3>System Status</h3></div>
+            <div class="sys-status-list" id="sysStatusList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- USER MANAGEMENT -->
+      <section class="section" id="sec-users">
+        <div class="section-header">
+          <h2>User Management</h2>
+          <div class="header-actions">
+            <button class="btn-outline" onclick="exportUsersCSV()"><i class="fas fa-file-csv"></i> Export CSV</button>
+          </div>
+        </div>
+
+        <!-- Filters bar -->
+        <div class="filters-bar">
+          <div class="search-wrap">
+            <i class="fas fa-magnifying-glass"></i>
+            <input type="text" id="userSearch" placeholder="Search name, email, purok…" oninput="filterUsers()">
+          </div>
+          <select id="filterStatus" onchange="filterUsers()">
+            <option value="">All Status</option>
+            <option value="active">Active</option>
+            <option value="suspended">Suspended</option>
+            <option value="admin">Admin</option>
+          </select>
+          <select id="filterPurok" onchange="filterUsers()">
+            <option value="">All Puroks</option>
+          </select>
+          <input type="date" id="filterJoinDate" onchange="filterUsers()" title="Filter by join date (on or after)">
+          <button class="btn-ghost" onclick="clearUserFilters()"><i class="fas fa-xmark"></i> Clear</button>
+        </div>
+
+        <!-- Bulk actions -->
+        <div class="bulk-actions" id="bulkActions" style="display:none;">
+          <span class="bulk-count" id="bulkCount">0 selected</span>
+          <button class="btn-warn" onclick="bulkSuspend()"><i class="fas fa-ban"></i> Suspend</button>
+          <button class="btn-danger" onclick="bulkDelete()"><i class="fas fa-trash"></i> Delete</button>
+          <button class="btn-ghost" onclick="clearSelection()"><i class="fas fa-xmark"></i> Cancel</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="admin-table" id="usersTable">
+            <thead>
+              <tr>
+                <th><input type="checkbox" id="selectAllUsers" onchange="toggleSelectAll(this)"></th>
+                <th onclick="sortUsers('name')">Name <i class="fas fa-sort"></i></th>
+                <th onclick="sortUsers('email')">Email <i class="fas fa-sort"></i></th>
+                <th>Purok</th>
+                <th onclick="sortUsers('date')">Joined <i class="fas fa-sort"></i></th>
+                <th>Requests</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody"></tbody>
+          </table>
+        </div>
+        <div class="table-pagination" id="usersPagination"></div>
+      </section>
+
+      <!-- DOCUMENT REQUESTS -->
+      <section class="section" id="sec-requests">
+        <div class="section-header">
+          <h2>Document Requests</h2>
+          <div class="header-actions">
+            <button class="btn-outline" onclick="exportRequestsCSV()"><i class="fas fa-file-csv"></i> Export CSV</button>
+          </div>
+        </div>
+
+        <div class="filters-bar">
+          <div class="search-wrap">
+            <i class="fas fa-magnifying-glass"></i>
+            <input type="text" id="reqSearch" placeholder="Search by ID, name, type…" oninput="filterRequests()">
+          </div>
+          <select id="reqFilterStatus" onchange="filterRequests()">
+            <option value="">All Status</option>
+            <option value="pending">Pending</option>
+            <option value="processing">Processing</option>
+            <option value="ready">Ready</option>
+            <option value="completed">Completed</option>
+          </select>
+          <select id="reqFilterType" onchange="filterRequests()">
+            <option value="">All Types</option>
+            <option value="Barangay Clearance">Barangay Clearance</option>
+            <option value="Certificate">Certificate</option>
+          </select>
+          <button class="btn-ghost" onclick="clearReqFilters()"><i class="fas fa-xmark"></i> Clear</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="admin-table" id="reqTable">
+            <thead>
+              <tr>
+                <th>Request ID</th>
+                <th>Resident</th>
+                <th>Type</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="reqTableBody"></tbody>
+          </table>
+        </div>
+        <div class="table-pagination" id="reqPagination"></div>
+      </section>
+
+      <!-- ANNOUNCEMENTS -->
+      <section class="section" id="sec-announcements">
+        <div class="section-header">
+          <h2>Announcements</h2>
+          <div class="header-actions">
+            <button class="btn-primary" onclick="openAnnModal()"><i class="fas fa-plus"></i> New Announcement</button>
+          </div>
+        </div>
+        <div class="ann-grid" id="annGrid"></div>
+      </section>
+
+      <!-- AUDIT LOG -->
+      <section class="section" id="sec-audit">
+        <div class="section-header">
+          <h2>Audit Log</h2>
+          <div class="header-actions">
+            <button class="btn-outline" onclick="exportAuditCSV()"><i class="fas fa-file-csv"></i> Export</button>
+            <button class="btn-danger-outline" onclick="confirmClearAudit()"><i class="fas fa-trash"></i> Clear Log</button>
+          </div>
+        </div>
+        <div class="filters-bar">
+          <div class="search-wrap">
+            <i class="fas fa-magnifying-glass"></i>
+            <input type="text" id="auditSearch" placeholder="Search actions, targets…" oninput="renderAuditLog()">
+          </div>
+          <select id="auditFilterAction" onchange="renderAuditLog()">
+            <option value="">All Actions</option>
+            <option value="LOGIN">LOGIN</option>
+            <option value="SUSPEND">SUSPEND</option>
+            <option value="UNSUSPEND">UNSUSPEND</option>
+            <option value="DELETE_USER">DELETE_USER</option>
+            <option value="STATUS_UPDATE">STATUS_UPDATE</option>
+            <option value="EDIT_USER">EDIT_USER</option>
+            <option value="MAKE_ADMIN">MAKE_ADMIN</option>
+            <option value="REMOVE_ADMIN">REMOVE_ADMIN</option>
+            <option value="ANNOUNCEMENT">ANNOUNCEMENT</option>
+            <option value="MAINTENANCE">MAINTENANCE</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>Admin</th>
+                <th>Action</th>
+                <th>Target</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="auditLogBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="section" id="sec-settings">
+        <div class="section-header"><h2>System Settings</h2></div>
+
+        <div class="settings-grid">
+          <!-- Maintenance mode -->
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <div class="settings-icon warn"><i class="fas fa-wrench"></i></div>
+              <div>
+                <h3>Maintenance Mode</h3>
+                <p>When enabled, the main site shows a maintenance banner to residents.</p>
+              </div>
+            </div>
+            <div class="settings-card-body">
+              <label class="toggle-row">
+                <span>Enable maintenance mode</span>
+                <div class="toggle-switch">
+                  <input type="checkbox" id="settingMaint" onchange="toggleMaintenance(this.checked)">
+                  <span class="slider"></span>
+                </div>
+              </label>
+              <div class="field-group mt">
+                <label>Maintenance Message</label>
+                <textarea id="settingMaintMsg" rows="3" placeholder="We are performing scheduled maintenance…"></textarea>
+              </div>
+              <button class="btn-primary" onclick="saveMaintSettings()"><i class="fas fa-save"></i> Save</button>
+            </div>
+          </div>
+
+          <!-- Announcement banner -->
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <div class="settings-icon info"><i class="fas fa-bell"></i></div>
+              <div>
+                <h3>Global Banner</h3>
+                <p>Displays a site-wide banner at the top of the main site.</p>
+              </div>
+            </div>
+            <div class="settings-card-body">
+              <label class="toggle-row">
+                <span>Show global banner</span>
+                <div class="toggle-switch">
+                  <input type="checkbox" id="settingBanner" onchange="saveBannerSettings()">
+                  <span class="slider"></span>
+                </div>
+              </label>
+              <div class="field-group mt">
+                <label>Banner Message</label>
+                <input type="text" id="settingBannerMsg" placeholder="Important notice for all residents…">
+              </div>
+              <div class="field-group">
+                <label>Banner Type</label>
+                <select id="settingBannerType">
+                  <option value="info">Info (Blue)</option>
+                  <option value="warn">Warning (Yellow)</option>
+                  <option value="danger">Danger (Red)</option>
+                  <option value="success">Success (Green)</option>
+                </select>
+              </div>
+              <button class="btn-primary" onclick="saveBannerSettings()"><i class="fas fa-save"></i> Save</button>
+            </div>
+          </div>
+
+          <!-- Admin account -->
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <div class="settings-icon purple"><i class="fas fa-user-shield"></i></div>
+              <div>
+                <h3>Admin Account</h3>
+                <p>Change admin email and password for this console.</p>
+              </div>
+            </div>
+            <div class="settings-card-body">
+              <div class="field-group">
+                <label>New Email</label>
+                <input type="email" id="settingAdminEmail" placeholder="admin@oldcabalan.gov.ph">
+              </div>
+              <div class="field-group">
+                <label>Current Password (confirm)</label>
+                <input type="password" id="settingCurrentPw" placeholder="Current password">
+              </div>
+              <div class="field-group">
+                <label>New Password</label>
+                <input type="password" id="settingNewPw" placeholder="Min. 12 characters">
+              </div>
+              <button class="btn-primary" onclick="saveAdminCredentials()"><i class="fas fa-save"></i> Update Credentials</button>
+            </div>
+          </div>
+
+          <!-- Danger zone -->
+          <div class="settings-card danger-zone">
+            <div class="settings-card-header">
+              <div class="settings-icon danger"><i class="fas fa-skull-crossbones"></i></div>
+              <div>
+                <h3>Danger Zone</h3>
+                <p>Irreversible actions. Proceed with extreme caution.</p>
+              </div>
+            </div>
+            <div class="settings-card-body">
+              <button class="btn-danger-outline" onclick="confirmPurgeRequests()"><i class="fas fa-fire"></i> Purge All Requests</button>
+              <button class="btn-danger-outline" onclick="confirmPurgeUsers()"><i class="fas fa-user-slash"></i> Purge Non-Admin Users</button>
+              <button class="btn-danger-outline" onclick="confirmResetSystem()"><i class="fas fa-rotate-left"></i> Full System Reset</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div><!-- /content-area -->
+  </div><!-- /main-wrapper -->
+</div><!-- /adminShell -->
+
+
+<!-- =====================================================
+     MODALS
+===================================================== -->
+
+<!-- Edit User Modal -->
+<div class="overlay" id="editUserOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2><i class="fas fa-user-pen"></i> Edit User</h2>
+      <button onclick="closeOverlay('editUserOverlay')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editUserId">
+      <div class="modal-row">
+        <div class="field-group">
+          <label>First Name</label>
+          <input type="text" id="editFirstName">
+        </div>
+        <div class="field-group">
+          <label>Last Name</label>
+          <input type="text" id="editLastName">
+        </div>
+      </div>
+      <div class="field-group">
+        <label>Email Address</label>
+        <input type="email" id="editEmail">
+      </div>
+      <div class="field-group">
+        <label>Contact Number</label>
+        <input type="tel" id="editPhone">
+      </div>
+      <div class="field-group">
+        <label>Purok</label>
+        <select id="editPurok">
+          <option value="">— Select —</option>
+        </select>
+      </div>
+      <label class="checkbox-row">
+        <input type="checkbox" id="editIsAdmin">
+        <span>Grant Admin Privileges</span>
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" id="editSuspended">
+        <span>Account Suspended</span>
+      </label>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeOverlay('editUserOverlay')">Cancel</button>
+      <button class="btn-primary" onclick="saveUserEdit()"><i class="fas fa-save"></i> Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Request Status Modal -->
+<div class="overlay" id="reqStatusOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2><i class="fas fa-file-circle-check"></i> Update Request Status</h2>
+      <button onclick="closeOverlay('reqStatusOverlay')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="reqStatusInfo"></div>
+      <div class="field-group mt">
+        <label>New Status</label>
+        <select id="newReqStatus">
+          <option value="pending">⏳ Pending</option>
+          <option value="processing">🔄 Processing</option>
+          <option value="ready">✅ Ready for Pickup</option>
+          <option value="completed">🏁 Completed</option>
+        </select>
+      </div>
+      <input type="hidden" id="reqStatusUserId">
+      <input type="hidden" id="reqStatusReqId">
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeOverlay('reqStatusOverlay')">Cancel</button>
+      <button class="btn-primary" onclick="saveReqStatus()"><i class="fas fa-check"></i> Update Status</button>
+    </div>
+  </div>
+</div>
+
+<!-- Activity Log Modal -->
+<div class="overlay" id="activityOverlay">
+  <div class="modal wide-modal">
+    <div class="modal-header">
+      <h2><i class="fas fa-clock-rotate-left"></i> User Activity Log</h2>
+      <button onclick="closeOverlay('activityOverlay')">✕</button>
+    </div>
+    <div class="modal-body" id="activityModalBody"></div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeOverlay('activityOverlay')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Announcement Modal -->
+<div class="overlay" id="annModalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="annModalTitle"><i class="fas fa-bullhorn"></i> Announcement</h2>
+      <button onclick="closeOverlay('annModalOverlay')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="annEditId">
+      <div class="field-group">
+        <label>Title</label>
+        <input type="text" id="annTitle" placeholder="Announcement title…">
+      </div>
+      <div class="field-group">
+        <label>Body</label>
+        <textarea id="annBody" rows="5" placeholder="Full announcement text…"></textarea>
+      </div>
+      <div class="modal-row">
+        <div class="field-group">
+          <label>Icon (emoji)</label>
+          <input type="text" id="annIcon" maxlength="4" placeholder="📢">
+        </div>
+        <div class="field-group">
+          <label>Category</label>
+          <select id="annCategory">
+            <option value="general">General</option>
+            <option value="health">Health</option>
+            <option value="events">Events</option>
+            <option value="urgent">Urgent</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeOverlay('annModalOverlay')">Cancel</button>
+      <button class="btn-primary" onclick="saveAnnouncement()"><i class="fas fa-save"></i> Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="overlay" id="confirmOverlay">
+  <div class="modal confirm-modal">
+    <div class="confirm-icon" id="confirmIcon"><i class="fas fa-triangle-exclamation"></i></div>
+    <h2 id="confirmTitle">Are you sure?</h2>
+    <p id="confirmMsg">This action cannot be undone.</p>
+    <div class="confirm-btns">
+      <button class="btn-ghost" onclick="closeOverlay('confirmOverlay')">Cancel</button>
+      <button class="btn-danger" id="confirmBtn">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast-container" id="adminToastContainer" aria-live="polite"></div>
+
+<script src="admin-script.js"></script>
+</body>
+</html>
