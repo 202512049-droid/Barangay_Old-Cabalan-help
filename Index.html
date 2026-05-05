@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OldCab Barangay Help | Barangay Old Cabalan, Olongapo City</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ===================================================
+     AUTH GATE
+     Shown when no active session exists.
+     Two tabs: Sign In | Sign Up
+     =================================================== -->
+<div id="authGate" role="dialog" aria-modal="true" aria-label="Sign in or Register">
+  <div class="auth-container">
+
+    <!-- Branding -->
+    <div class="auth-brand">
+      <div class="auth-brand-logo"><img src="495600116_2387221284991355_4110083759739485853_n.jpg" alt="Barangay Old Cabalan Seal" style="width:100%;height:100%;border-radius:50%;object-fit:cover;"></div>
+      <h1>OldCab Barangay Help</h1>
+      <p>Barangay Old Cabalan, Olongapo City</p>
+    </div>
+
+    <div class="auth-card">
+
+      <!-- Tab row -->
+      <div class="auth-tabs" role="tablist">
+        <button class="auth-tab active" id="tabLogin"
+                role="tab" aria-selected="true" aria-controls="panelLogin"
+                onclick="switchTab('login')">
+          <i class="fas fa-sign-in-alt"></i> Sign In
+        </button>
+        <button class="auth-tab" id="tabRegister"
+                role="tab" aria-selected="false" aria-controls="panelRegister"
+                onclick="switchTab('register')">
+          <i class="fas fa-user-plus"></i> Sign Up
+        </button>
+      </div>
+
+      <!-- ── LOGIN PANEL ── -->
+      <div class="auth-panel active" id="panelLogin" role="tabpanel" aria-labelledby="tabLogin">
+
+        <!-- Global error / success banners -->
+        <div class="auth-global-error" id="loginError" role="alert">
+          <i class="fas fa-exclamation-circle"></i>
+          <span id="loginErrorMsg">Invalid email or password.</span>
+        </div>
+        <div class="auth-success-bar" id="loginSuccess" role="status">
+          <i class="fas fa-check-circle"></i>
+          <span id="loginSuccessMsg"></span>
+        </div>
+
+        <!-- Email -->
+        <div class="auth-form-group">
+          <label class="auth-label" for="loginEmail">Email Address</label>
+          <div class="auth-input-wrap">
+            <i class="fas fa-envelope field-icon" aria-hidden="true"></i>
+            <input type="email" id="loginEmail" class="auth-input no-toggle"
+                   placeholder="yourname@email.com" autocomplete="email"
+                   aria-required="true">
+          </div>
+          <div class="auth-error" id="errLoginEmail">
+            <i class="fas fa-exclamation-circle"></i>
+            <span>Valid email is required.</span>
+          </div>
+        </div>
+
+        <!-- Password with eye toggle -->
+        <div class="auth-form-group">
+          <label class="auth-label" for="loginPassword">Password</label>
+          <div class="auth-input-wrap">
+            <i class="fas fa-lock field-icon" aria-hidden="true"></i>
+            <input type="password" id="loginPassword" class="auth-input"
+                   placeholder="Enter your password" autocomplete="current-password"
+                   aria-required="true">
+            <button class="pw-toggle" type="button"
+                    data-target="loginPassword"
+                    aria-label="Show or hide password">
+              <i class="fas fa-eye" aria-hidden="true"></i>
+            </button>
+          </div>
+          <div class="auth-error" id="errLoginPass">
+            <i class="fas fa-exclamation-circle"></i>
+            <span>Password is required.</span>
+          </div>
+        </div>
+
+        <!-- Remember + Forgot -->
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:10px;">
+          <label class="auth-remember">
+            <input type="checkbox" id="rememberMe">
+            Remember me
+          </label>
+          <a href="#" class="auth-forgot" id="forgotPasswordLink">Forgot password?</a>
+        </div>
+
+        <!-- Inline forgot-password info box (shown after clicking forgot) -->
+        <div class="forgot-info" id="forgotInfo" role="status">
+          <i class="fas fa-envelope" style="margin-top:2px;flex-shrink:0;"></i>
+          <span>
+            A password reset link has been sent to
+            <strong id="forgotInfoEmail"></strong>.
+            Please check your inbox (and spam folder).
+            <br><em style="font-size:11px;opacity:0.75;">(In production this triggers a real email via your backend.)</em>
+          </span>
+        </div>
+
+        <button class="auth-submit" id="loginBtn" onclick="doLogin()">
+          <span class="spinner" id="loginSpinner"></span>
+          <span id="loginBtnText"><i class="fas fa-sign-in-alt"></i> Sign In</span>
+        </button>
+
+        <div class="auth-divider">or</div>
+        <div style="text-align:center;font-size:14px;color:var(--gray-600);">
+          Don't have an account?
+          <a href="#" style="color:var(--violet);font-weight:700;" onclick="switchTab('register');return false;">Sign up here</a>
+        </div>
+      </div><!-- /panelLogin -->
+
+      <!-- ── REGISTER PANEL ── -->
+      <div class="auth-panel" id="panelRegister" role="tabpanel" aria-labelledby="tabRegister">
+
+        <div class="auth-global-error" id="registerError" role="alert">
+          <i class="fas fa-exclamation-circle"></i>
+          <span id="registerErrorMsg">Registration failed.</span>
+        </div>
+        <div class="auth-success-bar" id="registerSuccess" role="status">
+          <i class="fas fa-check-circle"></i>
+          Account created! You can now sign in.
+        </div>
+
+        <!-- Name row -->
+        <div class="auth-row">
+          <div class="auth-form-group">
+            <label class="auth-label" for="regFirstName">First Name</label>
+            <div class="auth-input-wrap">
+              <i class="fas fa-user field-icon" aria-hidden="true"></i>
+              <input type="text" id="regFirstName" class="auth-input no-toggle"
+                     placeholder="Juan" autocomplete="given-name" aria-required="true">
+            </div>
+            <div class="auth-error" id="errRegFirst">
+              <i class="fas fa-exclamation-circle"></i>
+              <span>Required.</span>
+            </div>
+          </div>
+          <div class="auth-form-group">
+            <label class="auth-label" for="regLastName">Last Name</label>
+            <div class="auth-input-wrap">
+              <i class="fas fa-user field-icon" aria-hidden="true"></i>
+              <input type="text" id="regLastName" class="auth-input no-toggle"
+                     placeholder="Dela Cruz" autocomplete="family-name" aria-required="true">
+            </div>
+            <div class="auth-error" id="errRegLast">
+              <i class="fas fa-exclamation-circle"></i>
+              <span>Required.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Email -->
+        <div class="auth-form-group">
+          <label class="auth-label" for="regEmail">Email Address</label>
+          <div class="auth-input-wrap">
+            <i class="fas fa-envelope field-icon" aria-hidden="true"></i>
+            <input type="email" id="regEmail" class="auth-input no-toggle"
+                   placeholder="yourname@email.com" autocomplete="email" aria-required="true">
+          </div>
+          <div class="auth-error" id="errRegEmail">
+            <i class="fas fa-exclamation-circle"></i>
+            <span>Valid email is required.</span>
+          </div>
+        </div>
+
+        <!-- Phone -->
+        <div class="auth-form-group">
+          <label class="auth-label" for="regPhone">Contact Number</label>
+          <div class="auth-input-wrap">
+            <i class="fas fa-phone field-icon" aria-hidden="true"></i>
+            <input type="tel" id="regPhone" class="auth-input no-toggle"
+                   placeholder="09XX-XXX-XXXX" autocomplete="tel" aria-required="true">
+          </div>
+          <div class="auth-error" id="errRegPhone">
+            <i class="fas fa-exclamation-circle"></i>
+            <span>Contact number is required.</span>
+          </div>
+        </div>
+
+        <!-- Purok dropdown (1–13) — options built by JS -->
+        <div class="auth-form-group">
+          <label class="auth-label" for="regPurok">Purok (1–13)</label>
+          <div class="auth-input-wrap">
+            <i class="fas fa-map-marker-alt field-icon" aria-hidden="true"></i>
+            <select id="regPurok" class="auth-select" aria-required="true">
+              <option value="">— Select your Purok —</option>
+              <!-- Options 1-13 injected by buildPurokDropdown() in script.js -->
+            </select>
+          </div>
+          <div class="auth-error" id="errRegPurok">
+            <i class="fas fa-exclamation-circle"></i>
+            <span>Please select your Purok.</span>
+          </div>
+        </div>
+
+        <!-- Password with eye toggle -->
+        <div class="auth-form-group">
+          <label class="auth-label" for="regPassword">Password</label>
+          <div class="auth-input-wrap">
+            <i class="fas fa-lock field-icon" aria-hidden="true"></i>
+            <input type="password" id="regPassword" class="auth-input"
+                   placeholder="Create a strong password" autocomplete="new-password"
+                   aria-required="true">
+            <button class="pw-toggle" type="button"
+                    data-target="regPassword"
+                    aria-label="Show or hide password">
+              <i class="fas fa-eye" aria-hidden="true"></i>
+            </button>
+          </div>
+          <div class="auth-error" id="errRegPass">
+            <i class="fas fa-exclamation-circle"></i>
+            <span>Password must be at least 8 characters.</span>
+          </div>
+          <!-- Strength meter -->
+          <div class="password-strength">
+            <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+            <div class="strength-label" id="strengthLabel">Enter a password</div>
+          </div>
+        </div>
+
+        <!-- Confirm password with eye toggle -->
+        <div class="auth-form-group">
+          <label class="auth-label" for="regPasswordConfirm">Confirm Password</label>
+          <div class="auth-input-wrap">
+            <i class="fas fa-lock field-icon" aria-hidden="true"></i>
+            <input type="password" id="regPasswordConfirm" class="auth-input"
+                   placeholder="Repeat your password" autocomplete="new-password"
+                   aria-required="true">
+            <button class="pw-toggle" type="button"
+                    data-target="regPasswordConfirm"
+                    aria-label="Show or hide password">
+              <i class="fas fa-eye" aria-hidden="true"></i>
+            </button>
+          </div>
+          <div class="auth-error" id="errRegPassConfirm">
+            <i class="fas fa-exclamation-circle"></i>
+            <span>Passwords do not match.</span>
+          </div>
+        </div>
+
+        <button class="auth-submit" id="registerBtn" onclick="doRegister()">
+          <span class="spinner" id="registerSpinner"></span>
+          <span id="registerBtnText"><i class="fas fa-user-plus"></i> Create Account</span>
+        </button>
+
+        <p class="auth-terms">
+          By signing up you agree to our
+          <a href="#">Terms of Use</a> and <a href="#">Privacy Policy</a>.
+          Your data is handled under the Data Privacy Act of 2012.
+        </p>
+
+        <div class="auth-divider">or</div>
+        <div style="text-align:center;font-size:14px;color:var(--gray-600);">
+          Already have an account?
+          <a href="#" style="color:var(--violet);font-weight:700;" onclick="switchTab('login');return false;">Sign in here</a>
+        </div>
+      </div><!-- /panelRegister -->
+
+    </div><!-- /.auth-card -->
+  </div><!-- /.auth-container -->
+</div><!-- /#authGate -->
+
+
+<!-- ===================================================
+     APP SHELL
+     Shown only when authenticated.
+     =================================================== -->
+<div id="appShell" style="display:none;">
+
+  <!-- ── NAVIGATION ── -->
+  <nav role="navigation" aria-label="Main Navigation">
+    <div class="nav-inner">
+
+      <a href="#home" class="nav-brand" aria-label="OldCab Barangay Help Home">
+        <img src="495600116_2387221284991355_4110083759739485853_n.jpg" alt="Barangay Old Cabalan Seal" style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,0.4);flex-shrink:0;">
+        <div class="brand-text">
+          OldCab Barangay Help
+          <span>Barangay Old Cabalan, Olongapo City</span>
+        </div>
+      </a>
+
+      <ul class="nav-links" role="list">
+        <li><a href="#home"          class="active"><i class="fas fa-home"></i> Home</a></li>
+        <li><a href="#requests">     <i class="fas fa-file-alt"></i> My Requests</a></li>
+        <li><a href="#announcements"><i class="fas fa-bullhorn"></i> Announcements</a></li>
+        <li><a href="#contact">      <i class="fas fa-address-book"></i> Contact</a></li>
+      </ul>
+
+      <div class="nav-right">
+        <button class="dark-toggle" id="darkToggle" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button>
+
+        <!-- User pill + dropdown -->
+        <div style="position:relative;">
+          <button class="nav-user-pill" id="userPill"
+                  onclick="toggleUserDropdown()"
+                  aria-label="User menu" aria-haspopup="true">
+            <div class="nav-user-avatar" id="navAvatar">JD</div>
+            <span id="navUserName">Loading…</span>
+            <i class="fas fa-chevron-down" style="font-size:11px;opacity:0.7;"></i>
+          </button>
+
+          <div class="user-dropdown" id="userDropdown" role="menu">
+            <div class="user-dropdown-header">
+              <div class="ud-name"  id="dropdownName">Juan Dela Cruz</div>
+              <div class="ud-email" id="dropdownEmail">juan@example.com</div>
+            </div>
+            <button class="user-dropdown-item" onclick="openProfileModal()"        role="menuitem"><i class="fas fa-user-circle" style="color:var(--violet);"></i> My Profile</button>
+            <button class="user-dropdown-item" onclick="openChangePasswordModal()" role="menuitem"><i class="fas fa-key"         style="color:var(--violet);"></i> Change Password</button>
+            <button class="user-dropdown-item danger" onclick="doLogout()"         role="menuitem"><i class="fas fa-sign-out-alt"></i> Sign Out</button>
+          </div>
+        </div>
+
+        <button class="hamburger" id="hamburger" aria-label="Open mobile menu" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div><!-- /.nav-inner -->
+
+    <div class="mobile-menu" id="mobileMenu" role="menu">
+      <a href="#home">          <i class="fas fa-home"></i> Home</a>
+      <a href="#requests">      <i class="fas fa-file-alt"></i> My Requests</a>
+      <a href="#announcements"> <i class="fas fa-bullhorn"></i> Announcements</a>
+      <a href="#contact">       <i class="fas fa-address-book"></i> Contact</a>
+      <a href="#" onclick="doLogout();return false;"><i class="fas fa-sign-out-alt"></i> Sign Out</a>
+    </div>
+  </nav><!-- /nav -->
+
+  <!-- ── HERO ── -->
+  <section class="hero" id="home" aria-label="Welcome Banner">
+    <div class="hero-inner">
+      <div class="hero-text">
+        <h1>Welcome, <span id="heroName">Resident</span>!</h1>
+        <p>Your online gateway for document requests and barangay services — fast, easy, and accessible to all residents.</p>
+        <div class="hero-mission">
+          <i class="fas fa-quote-left" style="opacity:0.5;margin-right:6px;"></i>
+          "Serving our community with integrity, compassion, and excellence for a better Old Cabalan."
+        </div>
+      </div>
+      <div class="hero-clock-card" aria-live="polite">
+        <div id="live-clock" aria-label="Current time">--:--:--</div>
+        <div id="live-date"  aria-label="Current date">Loading…</div>
+        <div class="online-badge">System Online</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── MAIN CONTENT ── -->
+  <main>
+
+    <!-- Stats bar -->
+    <section aria-label="Request Statistics" style="margin-bottom:28px;">
+      <div class="stats-grid">
+        <div class="stat-card" role="status">
+          <div class="stat-icon">📋</div>
+          <div class="stat-info"><p>My Total Requests</p><div class="stat-num" id="stat-total">0</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:var(--green-light);">✅</div>
+          <div class="stat-info"><p>Completed</p><div class="stat-num" id="stat-completed">0</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#fff8e1;">⏳</div>
+          <div class="stat-info"><p>Pending</p><div class="stat-num" id="stat-pending">0</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#e3f2fd;">🏪</div>
+          <div class="stat-info"><p>Ready for Pickup</p><div class="stat-num" id="stat-ready">0</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick actions -->
+    <section aria-label="Quick Actions" id="quick-actions" style="margin-bottom:32px;">
+      <h2 class="section-title"><i class="fas fa-bolt"></i> Quick Actions</h2>
+      <div class="actions-grid">
+        <button class="action-btn" onclick="openModal('clearance')" aria-label="Request Barangay Clearance">
+          <div class="action-icon" style="background:var(--violet-light);">📄</div>
+          <div>
+            <div class="action-label">Request Barangay Clearance</div>
+            <div class="action-sub">Process: 1–2 business days</div>
+          </div>
+        </button>
+        <button class="action-btn" onclick="openModal('certificate')" aria-label="Request Certificate">
+          <div class="action-icon" style="background:var(--green-light);">📜</div>
+          <div>
+            <div class="action-label">Request Certificate</div>
+            <div class="action-sub">Indigency / Residency</div>
+          </div>
+        </button>
+        <button class="action-btn"
+                onclick="document.getElementById('trackerSection').scrollIntoView({behavior:'smooth'})"
+                aria-label="Track Request Status">
+          <div class="action-icon" style="background:var(--violet-subtle);">🔍</div>
+          <div>
+            <div class="action-label">Track Request Status</div>
+            <div class="action-sub">Check your request</div>
+          </div>
+        </button>
+        <button class="action-btn action-sos sos-pulse" onclick="emergencySOS()" aria-label="Emergency SOS">
+          <div class="action-icon">🆘</div>
+          <div>
+            <div class="action-label">Emergency SOS</div>
+            <div class="action-sub">Call for immediate help</div>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- Two-column: requests + announcements -->
+    <div class="two-col" id="requests">
+
+      <!-- Recent requests -->
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <h2 class="section-title" style="margin:0;"><i class="fas fa-history"></i> My Recent Requests</h2>
+            <button class="clear-btn" onclick="confirmClearAll()"><i class="fas fa-trash"></i> Clear All</button>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <table class="request-table" aria-label="Recent document requests">
+              <thead>
+                <tr>
+                  <th>Request ID</th><th>Type</th><th>Date</th><th>Status</th><th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="requestTableBody"></tbody>
+            </table>
+            <div class="mobile-requests" id="mobileRequestCards"></div>
+          </div>
+          <div style="padding:14px 22px;border-top:1px solid var(--gray-200);">
+            <button class="view-all-btn" onclick="showAllRequests()">
+              View All Requests <i class="fas fa-arrow-right"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Announcements -->
+      <div id="announcements">
+        <div class="card" style="height:100%;">
+          <div class="card-header">
+            <h2 class="section-title" style="margin:0;"><i class="fas fa-bullhorn"></i> Announcements</h2>
+            <span style="background:var(--violet-light);color:var(--violet);font-size:12px;padding:3px 10px;border-radius:20px;font-weight:600;">3 New</span>
+          </div>
+          <div class="card-body">
+            <div class="announcement-item">
+              <div class="ann-icon">📢</div>
+              <div>
+                <div class="ann-title">Garbage Collection Schedule Change</div>
+                <div class="ann-meta"><i class="fas fa-calendar-alt"></i> Tomorrow · 7:00 AM · April 27, 2026</div>
+                <a href="#" class="ann-link" onclick="readMore(event,'Garbage Collection','Garbage collection will be rescheduled tomorrow morning at 7:00 AM due to public holiday. Please prepare your garbage bags the night before.');">Read More →</a>
+              </div>
+            </div>
+            <div class="announcement-item">
+              <div class="ann-icon" style="background:var(--green-light);">🏥</div>
+              <div>
+                <div class="ann-title">Free Medical Checkup</div>
+                <div class="ann-meta"><i class="fas fa-map-marker-alt"></i> Barangay Hall · Saturday · 9:00 AM – 3:00 PM</div>
+                <a href="#" class="ann-link" onclick="readMore(event,'Free Medical Checkup','Free medical checkup for all residents at Barangay Hall. Services include blood pressure monitoring, blood sugar testing, and general consultation. Bring your barangay ID.');">Read More →</a>
+              </div>
+            </div>
+            <div class="announcement-item">
+              <div class="ann-icon" style="background:#fff8e1;">🗣️</div>
+              <div>
+                <div class="ann-title">Barangay Assembly</div>
+                <div class="ann-meta"><i class="fas fa-users"></i> Sunday · 3:00 PM · Covered Court</div>
+                <a href="#" class="ann-link" onclick="readMore(event,'Barangay Assembly','Monthly barangay assembly will be held this Sunday at 3:00 PM at the Covered Court. All residents are encouraged to attend.');">Read More →</a>
+              </div>
+            </div>
+          </div>
+          <div style="padding:14px 22px;border-top:1px solid var(--gray-200);">
+            <button class="view-all-btn">View All Announcements <i class="fas fa-arrow-right"></i></button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /.two-col -->
+
+    <!-- Request Tracker -->
+    <section class="tracker-section" id="trackerSection" aria-label="Track Request Status">
+      <h2><i class="fas fa-search"></i> Track Your Request</h2>
+      <p>Enter your Request ID to check the current status of your document request.</p>
+      <div class="tracker-input-row">
+        <input type="text" class="tracker-input" id="trackerId"
+               placeholder="Enter Request ID (e.g. OLD-20260426-0001)"
+               aria-label="Request ID input">
+        <button class="btn-track" onclick="trackRequest()">
+          <i class="fas fa-search"></i> Track
+        </button>
+      </div>
+      <div class="tracker-error" id="trackerError" role="alert">
+        <i class="fas fa-exclamation-triangle"></i>&nbsp; Request ID not found. Please double-check and try again.
+      </div>
+      <div class="tracker-result" id="trackerResult">
+        <div class="result-card">
+          <h3>📋 Request Details</h3>
+          <div class="result-grid" id="trackerResultGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact & Emergency -->
+    <section class="contact-section" id="contact" aria-label="Contact and Emergency">
+      <div class="card-header" style="background:linear-gradient(135deg,var(--violet-dark),var(--violet));color:white;padding:20px 26px;">
+        <h2 style="font-family:'Outfit',sans-serif;font-size:20px;font-weight:700;color:white;">
+          <i class="fas fa-address-book"></i> Contact &amp; Emergency
+        </h2>
+      </div>
+      <div class="contact-grid">
+        <div class="contact-info">
+          <div class="emergency-highlight">
+            <div>
+              <div style="font-size:12px;opacity:0.7;text-transform:uppercase;letter-spacing:1px;">Emergency Hotline</div>
+              <div class="e-num">911</div>
+            </div>
+            <div>
+              <div style="font-size:14px;font-weight:600;">24/7 Emergency Services</div>
+              <p>Police · Fire · Medical</p>
+            </div>
+          </div>
+          <div class="contact-item">
+            <i class="fas fa-phone"></i>
+            <div><strong>Barangay Hall</strong><p>(047) 222-1234 / 0917-XXX-XXXX</p></div>
+          </div>
+          <div class="contact-item">
+            <i class="fas fa-user-tie"></i>
+            <div><strong>Barangay Captain</strong><p>Hon. [Barangay Captain Name]</p></div>
+          </div>
+          <div class="contact-item">
+            <i class="fas fa-clock"></i>
+            <div><strong>Office Hours</strong><p>Monday–Friday · 8:00 AM – 5:00 PM</p></div>
+          </div>
+          <div class="contact-item">
+            <i class="fas fa-map-marker-alt"></i>
+            <div><strong>Location</strong><p>Barangay Old Cabalan, Olongapo City, Zambales</p></div>
+          </div>
+        </div>
+        <div class="contact-map">
+          <i class="fas fa-map-marked-alt"></i>
+          <div style="font-size:15px;color:var(--violet);font-weight:600;">Barangay Old Cabalan</div>
+          <div style="font-size:13px;color:var(--gray-600);">Olongapo City, Zambales</div>
+          <button onclick="window.open('https://maps.google.com?q=Barangay+Old+Cabalan+Olongapo+City','_blank')"
+                  style="margin-top:12px;background:var(--violet);color:white;border:none;border-radius:8px;padding:10px 20px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;">
+            <i class="fas fa-directions"></i> Get Directions
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ── FOOTER ── -->
+  <footer role="contentinfo">
+    <strong>OldCab Barangay Help</strong> — Barangay Old Cabalan, Olongapo City<br>
+    <div class="footer-links">
+      <a href="#">Privacy Policy</a>
+      <a href="#">Terms of Use</a>
+      <a href="#">Accessibility</a>
+      <a href="#">Feedback</a>
+    </div>
+    <div class="footer-copy">© 2026 BarangayHelp · System Version v1.0 · Last Updated: April 26, 2026</div>
+  </footer>
+
+</div><!-- /#appShell -->
+
+
+<!-- ===================================================
+     TOAST CONTAINER
+     =================================================== -->
+<div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+
+<!-- ===================================================
+     MODALS
+     =================================================== -->
+
+<!-- Request Modal -->
+<div class="modal-overlay" id="requestModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalTitle">Request Document</h2>
+      <button class="modal-close" onclick="closeModal()" aria-label="Close modal">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="requestForm" novalidate>
+        <div class="form-group">
+          <label for="f-name">Full Name <span class="req">*</span></label>
+          <input type="text" id="f-name" class="form-control" autocomplete="name" required aria-required="true">
+          <div class="form-error" id="err-name"><i class="fas fa-exclamation-circle"></i> Full name is required.</div>
+        </div>
+        <div class="form-group">
+          <label for="f-email">Email Address <span class="req">*</span></label>
+          <input type="email" id="f-email" class="form-control" autocomplete="email" required aria-required="true">
+          <div class="form-error" id="err-email"><i class="fas fa-exclamation-circle"></i> Valid email is required.</div>
+        </div>
+        <div class="form-group">
+          <label for="f-phone">Contact Number <span class="req">*</span></label>
+          <input type="tel" id="f-phone" class="form-control" autocomplete="tel" required aria-required="true">
+          <div class="form-error" id="err-phone"><i class="fas fa-exclamation-circle"></i> Contact number is required.</div>
+        </div>
+        <div class="form-group">
+          <label for="f-type">Request Type</label>
+          <input type="text" id="f-type" class="form-control" disabled aria-readonly="true">
+        </div>
+        <div class="form-group">
+          <label for="f-purpose">Purpose of Request <span class="req">*</span></label>
+          <textarea id="f-purpose" class="form-control" placeholder="Briefly describe the purpose of this request…" required aria-required="true"></textarea>
+          <div class="form-error" id="err-purpose"><i class="fas fa-exclamation-circle"></i> Purpose is required.</div>
+        </div>
+        <div class="form-group">
+          <label for="f-notes">Additional Notes
+            <span style="font-size:12px;color:var(--gray-600);font-weight:400;">(optional)</span>
+          </label>
+          <textarea id="f-notes" class="form-control" placeholder="Any other information…"></textarea>
+        </div>
+        <div class="draft-notice" id="draftNotice" style="display:none;">
+          <i class="fas fa-save"></i> Draft auto-saved
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-submit" onclick="submitRequest()" id="submitBtn">
+        <span class="spinner" id="submitSpinner"></span>
+        <span id="submitText"><i class="fas fa-paper-plane"></i> Submit Request</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal-overlay" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+  <div class="modal">
+    <div class="modal-header" style="background:linear-gradient(135deg,var(--green-mid),var(--green));">
+      <h2 id="detailTitle">Request Details</h2>
+      <button class="modal-close" onclick="closeOverlay('detailModal')" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body" id="detailModalBody"></div>
+    <div class="modal-footer">
+      <button class="print-btn" onclick="printDetail()"><i class="fas fa-print"></i> Print</button>
+      <button class="copy-btn"  onclick="copyRequestLink()"><i class="fas fa-link"></i> Copy Link</button>
+      <button class="btn-cancel" onclick="closeOverlay('detailModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Announcement Modal -->
+<div class="modal-overlay" id="annModal" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="annModalTitle">Announcement</h2>
+      <button class="modal-close" onclick="closeOverlay('annModal')">✕</button>
+    </div>
+    <div class="modal-body" id="annModalBody"></div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeOverlay('annModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Profile Modal -->
+<div class="modal-overlay" id="profileModal" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-header">
+      <h2><i class="fas fa-user-circle"></i> My Profile</h2>
+      <button class="modal-close" onclick="closeOverlay('profileModal')">✕</button>
+    </div>
+    <div class="modal-body" id="profileModalBody"></div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeOverlay('profileModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Change Password Modal -->
+<div class="modal-overlay" id="changePwModal" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-header">
+      <h2><i class="fas fa-key"></i> Change Password</h2>
+      <button class="modal-close" onclick="closeOverlay('changePwModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="auth-global-error" id="changePwError" role="alert">
+        <i class="fas fa-exclamation-circle"></i>
+        <span id="changePwErrorMsg"></span>
+      </div>
+      <div class="form-group">
+        <label for="cpCurrent" style="display:block;font-weight:600;font-size:14px;color:var(--dark);margin-bottom:6px;">
+          Current Password <span style="color:var(--red);">*</span>
+        </label>
+        <input type="password" id="cpCurrent" class="form-control" placeholder="Enter current password">
+        <div class="form-error" id="errCpCurrent"><i class="fas fa-exclamation-circle"></i> Current password is required.</div>
+      </div>
+      <div class="form-group">
+        <label for="cpNew" style="display:block;font-weight:600;font-size:14px;color:var(--dark);margin-bottom:6px;">
+          New Password <span style="color:var(--red);">*</span>
+        </label>
+        <input type="password" id="cpNew" class="form-control" placeholder="Enter new password (min. 8 chars)">
+        <div class="form-error" id="errCpNew"><i class="fas fa-exclamation-circle"></i> Minimum 8 characters.</div>
+      </div>
+      <div class="form-group">
+        <label for="cpConfirm" style="display:block;font-weight:600;font-size:14px;color:var(--dark);margin-bottom:6px;">
+          Confirm New Password <span style="color:var(--red);">*</span>
+        </label>
+        <input type="password" id="cpConfirm" class="form-control" placeholder="Repeat new password">
+        <div class="form-error" id="errCpConfirm"><i class="fas fa-exclamation-circle"></i> Passwords do not match.</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeOverlay('changePwModal')">Cancel</button>
+      <button class="btn-submit" onclick="doChangePassword()"><i class="fas fa-save"></i> Save Password</button>
+    </div>
+  </div>
+</div>
+
+<!-- Script — loaded last so DOM is fully parsed -->
+<script src="script.js"></script>
+</body>
+</html>
